@@ -1353,13 +1353,12 @@ class XMPPClient:
             fd, part_path = tempfile.mkstemp(
                 prefix=".thrive-part-", dir=save_dir)
             try:
-                async with aiohttp.ClientSession() as session:
-                    async with session.get(fetch_url) as resp:
-                        if resp.status != 200:
-                            log.warning(
-                                "Download failed (%d): %s", resp.status, fetch_url)
-                            return None, f"Download failed ({resp.status})"
-                        with os.fdopen(fd, "wb") as out:
+                with os.fdopen(fd, "wb") as out:
+                    async with aiohttp.ClientSession() as session:
+                        async with session.get(fetch_url) as resp:
+                            if resp.status != 200:
+                                log.warning("Download failed (%d): %s", resp.status, fetch_url)
+                                raise RuntimeError(f"Download failed ({resp.status})")
                             if encrypted:
                                 decryptor = _GcmStreamDecryptor(out, fragment)
                                 async for chunk in resp.content.iter_chunked(
