@@ -315,11 +315,12 @@ def migrate_users(old_db, prosody_db, domain, manifest, dry_run=False):
             continue
 
         # Check if user already exists in Prosody.
-        ok, out = prosodyctl("user", "list", domain)
-        if ok and username in out.split("\n"):
-            log(f"  User already exists in Prosody: {username}")
-            skipped += 1
-            continue
+        if not dry_run:
+            ok, out = prosodyctl("user", "list", domain)
+            if ok and username in out.split("\n"):
+                log(f"  User already exists in Prosody: {username}")
+                skipped += 1
+                continue
 
         is_argon2 = stored_password.startswith("$argon2")
 
@@ -757,7 +758,7 @@ def main():
         print()
 
     old_db = open_old_db(args.old_db)
-    prosody_db = open_prosody_db(args.prosody_db)
+    prosody_db = open_prosody_db(":memory:" if args.dry_run else args.prosody_db)
     manifest = Manifest(args.domain, args.prosody_db)
 
     if not args.dry_run:
